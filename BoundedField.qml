@@ -33,6 +33,7 @@ FocusScope {
   property bool live: true
   readonly property bool usable: live && visible && enabled
   readonly property int pasteLimit: 1024
+  readonly property string pasteScript: decodeURIComponent(String(Qt.resolvedUrl("scripts/paste.py")).replace(/^file:\/\//, ""))
 
   property alias text: edit.text
   property alias font: edit.font
@@ -91,13 +92,12 @@ FocusScope {
     pasteOutput = ""
     pasteStreamDone = false
     pasteExit = -1
-    // Fixed argv. timeout puts the pipeline in its own process group and
-    // kills the whole group at the deadline; head stops reading one byte past
-    // the limit so an oversized offer is detected rather than cut short.
-    // pipefail makes a failed or cut-off read exit non-zero, and only a clean
-    // exit is pasted, so a prefix sent before a stall is never used.
-    pasteProc.command = ["timeout", "-k", "1", "2", "bash", "-c",
-      "set -o pipefail; wl-paste --no-newline --type text " + (primary ? "--primary " : "") + "2>/dev/null | head -c " + (pasteLimit + 1)]
+    // Fixed argv. scripts/paste.py enforces the 1024-byte cap and 2-second
+    // deadline, killing wl-paste's process group on completion, overflow,
+    // timeout, or SIGTERM. It runs wl-paste under `timeout --signal=KILL 3`
+    // in a separate session so even an abrupt SIGKILL of the Python helper on
+    // component unload still terminates wl-paste and its children within 3 s.
+    pasteProc.command = ["python3", "-I", pasteScript, primary ? "primary" : "clipboard"]
     pasteProc.running = true
     pasteWatchdog.restart()
   }

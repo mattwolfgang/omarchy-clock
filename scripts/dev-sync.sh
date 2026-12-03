@@ -15,6 +15,8 @@ cp "$src"/manifest.json "$src"/LICENSE "$src"/*.qml "$src"/*.js "$dest/"
 cp "$src"/i18n/*.json "$dest/i18n/"
 mkdir -p "$dest/sounds"
 cp "$src"/sounds/* "$dest/sounds/"
+mkdir -p "$dest/scripts"
+cp "$src"/scripts/paste.py "$dest/scripts/"
 
 # A first install is a new folder the shell may not have scanned yet.
 omarchy-shell shell rescanPlugins >/dev/null
